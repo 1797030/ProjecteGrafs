@@ -1,38 +1,3 @@
-# License
-#	# RegulonDB is free for academic/noncommercial use
-# User is not entitled to change or erase data sets of the RegulonDB
-# database or to eliminate copyright notices from RegulonDB. Furthermore,
-# User is not entitled to expand RegulonDB or to integrate RegulonDB partly
-# or as a whole into other databank systems, without prior written consent
-# from CCG-UNAM.
-# Please check the license at https://regulondb.ccg.unam.mx/manual/aboutUs/terms-conditions
-# Citation
-#	# Heladia Salgado, Socorro Gama-Castro, et al., RegulonDB v12.0: a comprehensive resource of transcriptional regulation in E. coli K-12,
-# Nucleic Acids Research, 2023;, gkad1072, https://doi.org/10.1093/nar/gkad1072
-# RegulonDB Release: 13.5
-# Contact
-#	email:regulondb@ccg.unam.mx
-#Date:
-#	02-25-2026
-## Columns:
-## (1) Transcription Factor (TF) identifier assigned by RegulonDB
-## (2) TF Name
-## (3) TF Synonyms List
-## (4) Gene Coding for the TF
-## (5) Gene Bnumbers Coding for the TF
-## (6) TF Active Conformations
-## (7) TF Inactive Conformations
-## (8) TF Active Conformations  Synonyms List
-## (9) TF Inactive Conformations  Synonyms List
-## (10) Effector Name related to  TF Active Conformations
-## (11) Effector Name related to  TF Inactive Conformations
-## (12) Effector Synonyms List related to TF Active Conformations TF 
-## (13) Effector Synonyms List related to TF Inactive Conformations TF
-## (14) TF Symmetry
-## (15) Evidence that supports the TF conformation [Evidence code | Evidence type: C = Confirmed, S = Strong, W = Weak | Evidence name ]
-## (16) addEvidence. Additive Evidence [CV(EvidenceCode1/EvidenceCodeN)|Confidence Level]
-## (17) confidenceLevel. Confidence level (Values: Confirmed, Strong, Weak)
-## (18) TF conformation reference identifier (PMID)
 1)tfId	2)tfName	3)tfSynonyms	4)geneCodingForTF	5)geneBnumberCodingForTF	6)tfActiveConformations	7)tfInactiveConformations	8)tfActiveConformationsSynonyms	9)tfInactiveConformationsSynonyms	10)tfActiveConformationsEffector	11)tfInactiveConformationsEffector	12)tfActiveConformationsEffectorSynonyms	13)tfInactiveConformationsEffectorSynonyms	14)symmetry	15)tfEvidences	16)additiveEvidences	17)confidenceLevel	18)tfConformationPMID 
 RDBECOLITFC00001	AscG	Sac;AscG	ascG	b2714	AscG;AscG		Sac;AscG;Sac;AscG						|ASYMMETRIC|;|INVERTED-REPEAT|	[COMP-HINF-FN-FROM-SEQ:W][EXP-IEP-GENE-EXPRESSION-ANALYSIS:W][IDA-PURIFIED-PROTEIN-NH:S]		S	1630307; 19633077 
 RDBECOLITFC00002	NrdR	YbaD;NrdR	nrdR	b0413	NrdR-Zn<sup>2+</sup>ATP-dATP DNA transcriptional repressor				Zn<SUP>2+</SUP>		zinc(II);Zn(II) (incorrect);Zn<sup>II</sup>			[COMP-HINF-FN-FROM-SEQ:W][IDA-PURIFIED-PROTEIN-NH:S][EXP-IMP:W]		S	17496099 
