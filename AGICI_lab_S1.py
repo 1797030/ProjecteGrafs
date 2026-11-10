@@ -4,6 +4,7 @@ from Bio.SeqRecord import SeqRecord
 from Bio import SeqIO
 import csv
 import networkx as nx
+import matplotlib.pyplot as plt
 
 
 # ------- IMPLEMENT HERE ANY AUXILIARY FUNCTIONS NEEDED ------- #
@@ -168,10 +169,24 @@ if __name__ == "__main__":
     genome = SeqIO.read("U00096.3.gb", "genbank")
 
     # parse TF_RISet file to obtain networks
-    G1 = TF_RISet_parse('miniTF-RISet.tsv', 'TFSet.tsv', False, 100, genome)
+    G1 = TF_RISet_parse('TF-RISet.tsv', 'TFSet.tsv', False, 0, genome)
 
     # report basic network stats
-    ...
+    print("Nombre de nodes", G1.number_of_nodes())
+    print("Nombre d'arestes", G1.number_of_edges())
+    pos = nx.spring_layout(G1, k=0.15, iterations=50)
+    nx.draw(
+    G1, 
+    pos,
+    with_labels=False,         # APAGAR las etiquetas es lo que más limpiará el grafo
+    node_size=20,              # Hacer los nodos mucho más pequeños (ej. 20 o 50)
+    node_color='pink',      
+    edge_color='gray',
+    width=0.5,                 # Aristas más finas
+    alpha=0.6                  # Transparencia para que las superposiciones se vean menos densas
+    )
+    plt.show()
+    
 
     # export graph
     nx.write_graphml(G1, 'Ecoli_TRN.graphml')
