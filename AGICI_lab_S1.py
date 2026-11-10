@@ -87,12 +87,70 @@ def TF_RISet_parse(tf_riset_filename: str, tf_set_filename: str, \
     - return: TF dictionary
     """
 
-    G = None
+    G = nx.DiGraph()
     # ------- IMPLEMENT HERE THE BODY OF THE FUNCTION ------- #
+    # Diccionario:
+    # nombre del TF -> (nombre del gen, locus_tag)
+    tf_dict = {}
 
+    with open(tf_set_filename, "r", encoding="utf-8", newline="") as file:
+        reader = csv.DictReader(file, delimiter="\t")
 
+        for row in reader:
+            tf_name = row["2)tfName"].strip()
+            gene_name = row["4)geneCodingForTF"].strip()
+            locus_tag = row["5)geneBnumberCodingForTF"].strip()
 
+            tf_dict[tf_name] = (gene_name, locus_tag)
 
+    # Leer las interacciones regulatorias
+    with open(tf_riset_filename, "r", encoding="utf-8", newline="") as file:
+        reader = csv.DictReader(file, delimiter="\t")
+
+        for row in reader:
+            regulator_name = row["4)regulatorName"].strip()
+            target_name = row["17)firstGene"].strip()
+
+            # Comprobar que el TF existe en TFSet
+            if regulator_name not in tf_dict:
+                continue
+
+            tf_gene_name, tf_locus = tf_dict[regulator_name]
+
+            # Buscar el locus_tag del gen regulado en el GenBank
+            _, target_locus = gene_qualifier(
+                target_name,
+                "gene",
+                "locus_tag",
+                genome
+            )
+
+            # Si no se encuentra el gen, se ignora la interacción
+            if target_locus == "":
+                continue
+
+            # Añadir el nodo del factor de transcripción
+            if tf_locus not in G:
+                G.add_node(
+                    tf_locus,
+                    ntype="TF",
+                    name=tf_gene_name
+                )
+
+            # Añadir el nodo del gen regulado
+            if target_locus not in G:
+                G.add_node(
+                    target_locus,
+                    ntype="TG",
+                    name=target_name
+                )
+            else:
+                # Si ya era TF, no cambiarlo a TG
+                if G.nodes[target_locus]["ntype"] != "TF":
+                    G.nodes[target_locus]["ntype"] = "TG"
+
+            # Crear la arista dirigida TF -> gen regulado
+            G.add_edge(tf_locus, target_locus)
 
     # ----------------- END OF FUNCTION --------------------- #
 
@@ -107,10 +165,10 @@ if __name__ == "__main__":
     start_time = time.time()
 
     # read in genome file as SeqRecord object
-    genome = SeqIO.read(...)
+    genome = SeqIO.read("U00096.3.gb", "genbank")
 
     # parse TF_RISet file to obtain networks
-    G1 = TF_RISet_parse('', '', False, 100, genome)
+    G1 = TF_RISet_parse('miniTF-RISet.tsv', 'TFSet.tsv', False, 100, genome)
 
     # report basic network stats
     ...
