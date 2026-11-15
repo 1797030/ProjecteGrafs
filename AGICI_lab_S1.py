@@ -5,6 +5,8 @@ from Bio import SeqIO
 import csv
 import networkx as nx
 import matplotlib.pyplot as plt
+import time
+
 
 
 # ------- IMPLEMENT HERE ANY AUXILIARY FUNCTIONS NEEDED ------- #
@@ -90,35 +92,32 @@ def TF_RISet_parse(tf_riset_filename: str, tf_set_filename: str, \
 
     G = nx.DiGraph()
     # ------- IMPLEMENT HERE THE BODY OF THE FUNCTION ------- #
-    # Diccionario:
-    # nombre del TF -> (nombre del gen, locus_tag)
     tf_dict = {}
 
+    # fitxer nodes
     with open(tf_set_filename, "r", encoding="utf-8", newline="") as file:
         reader = csv.DictReader(file, delimiter="\t")
 
-        for row in reader:
-            tf_name = row["2)tfName"].strip()
-            gene_name = row["4)geneCodingForTF"].strip()
-            locus_tag = row["5)geneBnumberCodingForTF"].strip()
+        for line in reader:
+            tf_name = line["2)tfName"].strip()
+            gene_name = line["4)geneCodingForTF"].strip()
+            locus_tag = line["5)geneBnumberCodingForTF"].strip()
 
             tf_dict[tf_name] = (gene_name, locus_tag)
 
-    # Leer las interacciones regulatorias
+    #fitxer arestes
     with open(tf_riset_filename, "r", encoding="utf-8", newline="") as file:
         reader = csv.DictReader(file, delimiter="\t")
 
-        for row in reader:
-            regulator_name = row["4)regulatorName"].strip()
-            target_name = row["17)firstGene"].strip()
+        for line in reader:
+            regulator_name = line["4)regulatorName"].strip()
+            target_name = line["17)firstGene"].strip()
 
-            # Comprobar que el TF existe en TFSet
             if regulator_name not in tf_dict:
                 continue
 
             tf_gene_name, tf_locus = tf_dict[regulator_name]
 
-            # Buscar el locus_tag del gen regulado en el GenBank
             _, target_locus = gene_qualifier(
                 target_name,
                 "gene",
@@ -126,11 +125,9 @@ def TF_RISet_parse(tf_riset_filename: str, tf_set_filename: str, \
                 genome
             )
 
-            # Si no se encuentra el gen, se ignora la interacción
             if target_locus == "":
                 continue
 
-            # Añadir el nodo del factor de transcripción
             if tf_locus not in G:
                 G.add_node(
                     tf_locus,
@@ -138,7 +135,6 @@ def TF_RISet_parse(tf_riset_filename: str, tf_set_filename: str, \
                     name=tf_gene_name
                 )
 
-            # Añadir el nodo del gen regulado
             if target_locus not in G:
                 G.add_node(
                     target_locus,
@@ -146,11 +142,9 @@ def TF_RISet_parse(tf_riset_filename: str, tf_set_filename: str, \
                     name=target_name
                 )
             else:
-                # Si ya era TF, no cambiarlo a TG
                 if G.nodes[target_locus]["ntype"] != "TF":
                     G.nodes[target_locus]["ntype"] = "TG"
 
-            # Crear la arista dirigida TF -> gen regulado
             G.add_edge(tf_locus, target_locus)
 
     # ----------------- END OF FUNCTION --------------------- #
@@ -162,35 +156,45 @@ if __name__ == "__main__":
 
     # ------- IMPLEMENT HERE THE MAIN FOR THIS SESSION ------- #
 
-    import time
     start_time = time.time()
 
-    # read in genome file as SeqRecord object
     genome = SeqIO.read("U00096.3.gb", "genbank")
 
-    # parse TF_RISet file to obtain networks
+    #G1 = TF_RISet_parse('miniTF-RISet.tsv', 'TFSet.tsv', False, 0, genome)
     G1 = TF_RISet_parse('TF-RISet.tsv', 'TFSet.tsv', False, 0, genome)
 
-    # report basic network stats
-    print("Nombre de nodes", G1.number_of_nodes())
-    print("Nombre d'arestes", G1.number_of_edges())
-    pos = nx.spring_layout(G1, k=0.15, iterations=50)
-    nx.draw(
-    G1, 
-    pos,
-    with_labels=False,         # APAGAR las etiquetas es lo que más limpiará el grafo
-    node_size=20,              # Hacer los nodos mucho más pequeños (ej. 20 o 50)
-    node_color='pink',      
-    edge_color='gray',
-    width=0.5,                 # Aristas más finas
-    alpha=0.6                  # Transparencia para que las superposiciones se vean menos densas
-    )
-    plt.show()
-    
+    plt.figure(figsize=(12, 10))
+    pos = nx.spring_layout(G1, k=0.4, iterations=50)
 
-    # export graph
+    colors = []
+    mides = []
+    
+    for node, dades in G1.nodes(data=True):
+        if dades.get("ntype") == "TF":
+            colors.append("#3cb371")  
+            mides.append(600)         
+        else:
+            colors.append("#f08080")  
+            mides.append(150)        
+    nx.draw(
+        G1, 
+        pos,
+        with_labels=True,
+        node_color=colors,            
+        node_size=mides,              
+        font_size=9,
+        font_weight="bold",
+        font_color="#2b6cb0",         
+        edge_color="gray",
+        width=1.2,
+        alpha=0.9,
+        connectionstyle="arc3,rad=0.2" 
+    )
+    
+    plt.show()
+
     nx.write_graphml(G1, 'Ecoli_TRN.graphml')
 
-    print("--- %s seconds ---" % (time.time() - start_time))
+    print("%s seconds" % (time.time() - start_time))
 
     # ------------------- END OF MAIN ------------------------ #
