@@ -78,9 +78,37 @@ def operon(locus_tag: str, max_intergenic_dist: int, genome: SeqRecord) -> list:
 
     operon = []
     # ------- IMPLEMENT HERE THE BODY OF THE FUNCTION ------- #
+    start_idx, lead_locus = gene_qualifier(locus_tag, 'locus_tag', 'locus_tag', genome)
+    
+    if start_idx >= len(genome.features) or lead_locus == '':
+        return operon
 
+    operon.append(lead_locus)
+    lead_feat = genome.features[start_idx]
+    
+    current_feat = lead_feat
+    current_idx = start_idx + 1
 
-
+    while current_idx < len(genome.features):
+        next_feat = genome.features[current_idx]
+        
+        if next_feat.type == 'gene' and 'locus_tag' in next_feat.qualifiers:
+            if next_feat.location.strand == current_feat.location.strand:
+                
+                if current_feat.location.strand == 1:
+                    dist = int(next_feat.location.start) - int(current_feat.location.end)
+                else:
+                    dist = abs(int(current_feat.location.start) - int(next_feat.location.end))
+                
+                if 0 <= dist <= max_intergenic_dist:
+                    operon.append(next_feat.qualifiers['locus_tag'][0])
+                    current_feat = next_feat
+                else:
+                    break
+            else:
+                break
+                
+        current_idx += 1
 
     # ----------------- END OF FUNCTION --------------------- #
     return operon
@@ -143,13 +171,15 @@ def TF_RISet_parse(tf_riset_filename: str, tf_set_filename: str, \
                 G.add_node(TF_locus_tag, ntype='TF', name=TF_dic[TF]['gene'])
                 # create operon list
                 if detect_operons == True:
-                    operon_genes = ...
+                    operon_genes = operon_genes = operon(TG_locus_tag, max_intergenic_dist, genome)
                 else:
                     operon_genes = [TG_locus_tag]
                 # create TG node(s) and establish link
                 for OG in operon_genes:
                     OG_gene = gene_qualifier(OG, 'locus_tag', 'gene', genome)[1]
-                    ...
+                    if OG not in G:
+                        G.add_node(OG, ntype='TG', name=OG_gene)
+                    G.add_edge(TF_locus_tag, OG)
     return G
 
 
@@ -161,14 +191,18 @@ if __name__ == "__main__":
     start_time = time.time()
 
     # read in genome file as SeqRecord object
-    genome = SeqIO.read(...)
+    genome = SeqIO.read("U00096.3.gb", "genbank")
 
     # parse TF_RISet file to obtain networks
-    G1 = TF_RISet_parse('', '', False, 100, genome)
-    G2 = TF_RISet_parse('', '', True, 100, genome)
+    G1 = TF_RISet_parse('miniTF-RISet.tsv', 'TFSet.tsv', False, 100, genome)
+    G2 = TF_RISet_parse('miniTF-RISet.tsv', 'TFSet.tsv', True, 100, genome)
 
     # report basic network stats
-    ...
+    print("--- Red sin operones (G1) ---")
+    print(f"Nodos: {G1.number_of_nodes()} | Aristas: {G1.number_of_edges()}")
+
+    print("\n--- Red con operones (G2) ---")
+    print(f"Nodos: {G2.number_of_nodes()} | Aristas: {G2.number_of_edges()}")
 
     # export graph
     nx.write_graphml(G1, 'Ecoli_TRN.graphml')
