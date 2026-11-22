@@ -171,7 +171,7 @@ def TF_RISet_parse(tf_riset_filename: str, tf_set_filename: str, \
                 G.add_node(TF_locus_tag, ntype='TF', name=TF_dic[TF]['gene'])
                 # create operon list
                 if detect_operons == True:
-                    operon_genes = operon_genes = operon(TG_locus_tag, max_intergenic_dist, genome)
+                    operon_genes = operon(TG_locus_tag, max_intergenic_dist, genome)
                 else:
                     operon_genes = [TG_locus_tag]
                 # create TG node(s) and establish link
@@ -194,15 +194,15 @@ if __name__ == "__main__":
     genome = SeqIO.read("U00096.3.gb", "genbank")
 
     # parse TF_RISet file to obtain networks
-    G1 = TF_RISet_parse('miniTF-RISet.tsv', 'TFSet.tsv', False, 100, genome)
-    G2 = TF_RISet_parse('miniTF-RISet.tsv', 'TFSet.tsv', True, 100, genome)
+    G1 = TF_RISet_parse('TF-RISet.tsv', 'TFSet.tsv', False, 100, genome)
+    G2 = TF_RISet_parse('TF-RISet.tsv', 'TFSet.tsv', True, 100, genome)
 
     # report basic network stats
-    print("--- Red sin operones (G1) ---")
-    print(f"Nodos: {G1.number_of_nodes()} | Aristas: {G1.number_of_edges()}")
+    print("Xarxa sense operons")
+    print(f"Nodes: {G1.number_of_nodes()} | Arestes: {G1.number_of_edges()}")
 
-    print("\n--- Red con operones (G2) ---")
-    print(f"Nodos: {G2.number_of_nodes()} | Aristas: {G2.number_of_edges()}")
+    print("\nXarxa amb operons")
+    print(f"Nodes: {G2.number_of_nodes()} | Arestes: {G2.number_of_edges()}")
 
     # export graph
     nx.write_graphml(G1, 'Ecoli_TRN.graphml')
