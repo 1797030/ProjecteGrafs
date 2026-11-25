@@ -187,15 +187,31 @@ if __name__ == "__main__":
     _, top_in = degree_distribution(G1, 'in', 'all', 10)
     _, top_out = degree_distribution(G1, 'out', 'all', 10)
 
-    print('\nTop 10 in-degree (sense operons)')
-    print('Locus tag    Nom      In-degree')
-    for locus, grau in top_in.items():
-        print(locus, '  ', G1.nodes[locus].get('name', 'N/A'), '  ', grau)
+    # Diccionari ràpid locus_tag -> producte des del GenBank
+    genoma = SeqIO.read("U00096.3.gb", "genbank")
+    productes = {}
+    for feat in genoma.features:
+        if feat.type == "CDS" and "locus_tag" in feat.qualifiers:
+            lt = feat.qualifiers["locus_tag"][0]
+            productes[lt] = feat.qualifiers.get("product", ["Desconegut"])[0]
 
-    print('\nTop 10 out-degree (sense operons)')
-    print('Locus tag    Nom      Out-degree')
-    for locus, grau in top_out.items():
-        print(locus, '  ', G1.nodes[locus].get('name', 'N/A'), '  ', grau)
+    print('\nTop 10 IN-DEGREE (sense operons)')
+    print(f"{'Locus tag':<10} {'Nom':<10} {'Tipus':<6} {'In-deg':<8} {'Out-deg':<8} {'Producte (GenBank)'}")
+    for locus, in_deg in top_in.items():
+        nom = G1.nodes[locus].get('name', 'N/A')
+        tipus = G1.nodes[locus].get('ntype', 'N/A')
+        out_deg = G1.out_degree(locus)
+        prod = productes.get(locus, 'N/A')
+        print(f"{locus:<10} {nom:<10} {tipus:<6} {in_deg:<8} {out_deg:<8} {prod}")
+
+    print('\nTop 10 OUT-DEGREE (sense operons)')
+    print(f"{'Locus tag':<10} {'Nom':<10} {'Tipus':<6} {'Out-deg':<8} {'In-deg':<8} {'Producte (GenBank)'}")
+    for locus, out_deg in top_out.items():
+        nom = G1.nodes[locus].get('name', 'N/A')
+        tipus = G1.nodes[locus].get('ntype', 'N/A')
+        in_deg = G1.in_degree(locus)
+        prod = productes.get(locus, 'N/A')
+        print(f"{locus:<10} {nom:<10} {tipus:<6} {out_deg:<8} {in_deg:<8} {prod}")
 
     # ---------- APARTAT D ----------
     from AGICI_lab_S2 import TF_RISet_parse
