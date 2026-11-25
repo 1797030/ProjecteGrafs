@@ -59,8 +59,8 @@ def degree_distribution(G: nx.DiGraph, degree_type: str, \
 
     ranking = sorted(degrees.items(), key=lambda item: item[1], reverse=True)
     for node, degree in ranking[:bestN]:
-        name = G.nodes[node].get('name') or node
-        bestN_degrees[name] = degree
+        bestN_degrees[node] = degree
+
 
     # ----------------- END OF FUNCTION --------------------- #
 
@@ -111,44 +111,126 @@ def plot_degree_dist(title, deg_freqs,log_scale):
         plt.ylabel('Count')
         plt.bar(x_labels, deg_freqs, log= False, edgecolor='black')
     plt.show()
+
 if __name__ == "__main__":
     # ------- IMPLEMENT HERE THE MAIN FOR THIS SESSION ------- #
     import time
     start_time = time.time()
 
-    G1=nx.read_graphml('Ecoli_TRN.graphml')
-    G2=nx.read_graphml('Ecoli_operon_TRN.graphml')
-    
+    G1 = nx.read_graphml('Ecoli_TRN.graphml')
+    G2 = nx.read_graphml('Ecoli_operon_TRN.graphml')
 
     #-------------------------------------
     #implement here your analysis pipeline
     #-------------------------------------
 
-    networks = [('Sense operons', G1), ('Amb operons', G2)]
+    # ---------- APARTAT A ----------
+    xarxes = [('Sense operons', G1), ('Amb operons', G2)]
 
-    for name, G in networks:
-        order = G.number_of_nodes()
-        size = G.number_of_edges()
-        num_tfs = sum(data.get('ntype') == 'TF' for _, data in G.nodes(data=True))
-        num_tgs = sum(data.get('ntype') == 'TG' for _, data in G.nodes(data=True))
-        largest_CC = largest_CC_graph(G)
+    for nom, G in xarxes:
+        n_nodes = G.number_of_nodes()
+        n_arestes = G.number_of_edges()
+        tfs = 0
+        tgs = 0
+        for node, dades in G.nodes(data=True):
+            if dades.get('ntype') == 'TF':
+                tfs += 1
+            elif dades.get('ntype') == 'TG':
+                tgs += 1
 
-        print(f'\n{name}')
-        print(f'Ordre (nodes): {order}')
-        print(f'Tamany (arestes): {size}')
-        print(f'TFs: {num_tfs}')
-        print(f'TGs: {num_tgs}')
-        print(f'Component connexa més gran: '
-              f'{largest_CC.number_of_nodes()} nodes, '
-              f'{largest_CC.number_of_edges()} arestes')
+        lcc = largest_CC_graph(G)
+        lcc_und = lcc.to_undirected()
 
-    for degree_type in ['in', 'out', 'general']:
-        for name, G in networks:
-            frequencies, _ = degree_distribution(G, degree_type, 'all', 0)
+        print('\n' + nom)
+        print('Nodes:', n_nodes)
+        print('Arestes:', n_arestes)
+        print('TFs:', tfs, '| TGs:', tgs)
+        print('LCC:', lcc.number_of_nodes(), 'nodes,', lcc.number_of_edges(), 'arestes')
+        print('Densitat:', round(nx.density(G), 6))
+        print('Components dèbilment connexes:', nx.number_weakly_connected_components(G))
+        print('Clustering mitjà:', round(nx.average_clustering(G.to_undirected()), 4))
+        print('Transitivitat:', round(nx.transitivity(G.to_undirected()), 4))
+        print('Reciprocitat:', round(nx.reciprocity(G), 4))
+        print('Self-loops:', nx.number_of_selfloops(G))
+        print('Camí mitjà (LCC):', round(nx.average_shortest_path_length(lcc_und), 3))
+        print('Diàmetre (LCC):', nx.diameter(lcc_und))
+
+    # distribucions de grau (in, out, general) per les dues xarxes
+    for tipus in ['in', 'out', 'general']:
+        for nom, G in xarxes:
+            freq, _ = degree_distribution(G, tipus, 'all', 0)
             plt.figure(figsize=(8, 5))
-            plot_degree_dist(f'{name} - Grau {degree_type}', frequencies, True)
+            plot_degree_dist(nom + ' - grau ' + tipus, freq, True)
 
-    print("--- %s seconds ---" % (time.time() - start_time))
+    # ---------- APARTAT B ----------
+    freq_sense, _ = degree_distribution(G1, 'in', 'all', 0)
+    freq_amb, _ = degree_distribution(G2, 'in', 'all', 0)
 
-    # ------------------- END OF MAIN ------------------------ #
+    # les dues llistes han de tenir la mateixa llargada
+    llarg = max(len(freq_sense), len(freq_amb))
+    freq_sense = freq_sense + [0] * (llarg - len(freq_sense))
+    freq_amb = freq_amb + [0] * (llarg - len(freq_amb))
 
+    diferencia = []
+    for i in range(llarg):
+        diferencia.append(freq_amb[i] - freq_sense[i])
+
+    plt.figure(figsize=(8, 5))
+    plot_degree_dist('Diferència in-degree (amb operons - sense operons)', diferencia, False)
+
+    k_max = int(np.argmax(diferencia))
+    k_min = int(np.argmin(diferencia))
+    print('\nPic positiu: grau', k_max, 'amb diferència', diferencia[k_max])
+    print('Pic negatiu: grau', k_min, 'amb diferència', diferencia[k_min])
+
+    # ---------- APARTAT C ----------
+    _, top_in = degree_distribution(G1, 'in', 'all', 10)
+    _, top_out = degree_distribution(G1, 'out', 'all', 10)
+
+    print('\nTop 10 in-degree (sense operons)')
+    print('Locus tag    Nom      In-degree')
+    for locus, grau in top_in.items():
+        print(locus, '  ', G1.nodes[locus].get('name', 'N/A'), '  ', grau)
+
+    print('\nTop 10 out-degree (sense operons)')
+    print('Locus tag    Nom      Out-degree')
+    for locus, grau in top_out.items():
+        print(locus, '  ', G1.nodes[locus].get('name', 'N/A'), '  ', grau)
+
+    # ---------- APARTAT D ----------
+    from AGICI_lab_S2 import TF_RISet_parse
+
+    genoma = SeqIO.read("U00096.3.gb", "genbank")
+    distancies = [0, 25, 50, 100, 200, 500, 1000]
+
+    ordres = []
+    mides = []
+    lccs = []
+
+    print('Dist  Nodes  Arestes  LCC  Grau mitjà (in/out)')
+    for d in distancies:
+        Gd = TF_RISet_parse('TF-RISet.tsv', 'TFSet.tsv', True, d, genoma)
+        o = Gd.number_of_nodes()
+        m = Gd.number_of_edges()
+        l = largest_CC_graph(Gd).number_of_nodes()
+        ordres.append(o)
+        mides.append(m)
+        lccs.append(l)
+        print(d, o, m, l, round(m / o, 3))
+
+    plt.figure(figsize=(9, 5))
+    plt.plot(distancies, ordres, marker='o', label='Nodes')
+    plt.plot(distancies, mides, marker='s', label='Arestes')
+    plt.plot(distancies, lccs, marker='^', label='Nodes LCC')
+    plt.axvline(x=100, color='red', linestyle='--', label='100 pb')
+    plt.title('Xarxa segons max_intergenic_dist')
+    plt.xlabel('Distància intergènica màxima (pb)')
+    plt.ylabel('Recompte')
+    plt.legend()
+    plt.grid(True)
+    plt.show()
+
+    # ---------- APARTAT E ----------
+
+    print("--- %s seconds ---" % (time.time() - start_time)) 
+# ------------------- END OF MAIN ------------------------ #
