@@ -247,6 +247,120 @@ if __name__ == "__main__":
     plt.show()
 
     # ---------- APARTAT E ----------
+    # Agafem el graf sense operons en no dirigit i ens quedem amb la component gegant
+    G_und = G1.to_undirected()
+    G_und.remove_edges_from(nx.selfloop_edges(G_und))
+    lcc_real = largest_CC_graph(G_und)
 
-    print("--- %s seconds ---" % (time.time() - start_time)) 
+    n = lcc_real.number_of_nodes()
+    m = lcc_real.number_of_edges()
+    graus_reals = [d for _, d in lcc_real.degree()]
+    m_ba = round(m / n)
+
+    # Mètriques de la xarxa real
+    print('\nAPARTAT E')
+    print('LCC real -> Nodes:', n, '| Arestes:', m,
+          '| Clustering:', round(nx.average_clustering(lcc_real), 4),
+          '| Camí mitjà:', round(nx.average_shortest_path_length(lcc_real), 3),
+          '| Diàmetre:', nx.diameter(lcc_real),
+          '| Assortativitat:', round(nx.degree_assortativity_coefficient(lcc_real), 3))
+
+    # Fem 20 proves de cada model per treure la mitjana
+    clust_er, cami_er, diam_er, assort_er = [], [], [], []
+    clust_cm, cami_cm, diam_cm, assort_cm = [], [], [], []
+    clust_ba, cami_ba, diam_ba, assort_ba = [], [], [], []
+
+    for i in range(20):
+        # 1. Erdős-Rényi (mateix nombre de nodes i arestes)
+        g_er = largest_CC_graph(nx.gnm_random_graph(n, m, seed=i))
+        clust_er.append(nx.average_clustering(g_er))
+        cami_er.append(nx.average_shortest_path_length(g_er))
+        diam_er.append(nx.diameter(g_er))
+        assort_er.append(nx.degree_assortativity_coefficient(g_er))
+
+        # 2. Configuration Model (manté els mateixos graus exactes)
+        g_cm = nx.Graph(nx.configuration_model(graus_reals, seed=i))
+        g_cm.remove_edges_from(nx.selfloop_edges(g_cm))
+        g_cm = largest_CC_graph(g_cm)
+        clust_cm.append(nx.average_clustering(g_cm))
+        cami_cm.append(nx.average_shortest_path_length(g_cm))
+        diam_cm.append(nx.diameter(g_cm))
+        assort_cm.append(nx.degree_assortativity_coefficient(g_cm))
+
+        # 3. Barabási-Albert (xarxa scale-free amb hubs)
+        g_ba = largest_CC_graph(nx.barabasi_albert_graph(n, m_ba, seed=i))
+        clust_ba.append(nx.average_clustering(g_ba))
+        cami_ba.append(nx.average_shortest_path_length(g_ba))
+        diam_ba.append(nx.diameter(g_ba))
+        assort_ba.append(nx.degree_assortativity_coefficient(g_ba))
+
+    print('Erdos-Renyi -> Clustering:', round(np.mean(clust_er), 4),
+          '| Camí mitjà:', round(np.mean(cami_er), 3),
+          '| Diàmetre:', round(np.mean(diam_er), 1),
+          '| Assortativitat:', round(np.mean(assort_er), 3))
+
+    print('Configuration -> Clustering:', round(np.mean(clust_cm), 4),
+          '| Camí mitjà:', round(np.mean(cami_cm), 3),
+          '| Diàmetre:', round(np.mean(diam_cm), 1),
+          '| Assortativitat:', round(np.mean(assort_cm), 3))
+
+    print('Barabasi-Albert -> Clustering:', round(np.mean(clust_ba), 4),
+          '| Camí mitjà:', round(np.mean(cami_ba), 3),
+          '| Diàmetre:', round(np.mean(diam_ba), 1),
+          '| Assortativitat:', round(np.mean(assort_ba), 3))
+
+    # Gràfica comparativa dels graus (amb l'última iteració de cada model)
+    plt.figure(figsize=(8, 5))
+    for nom_model, graf in [('Real (E. coli)', lcc_real),
+                            ('Erdos-Renyi', g_er),
+                            ('Configuration', g_cm),
+                            ('Barabasi-Albert', g_ba)]:
+        graus = sorted([d for _, d in graf.degree()])
+        valors, recompte = np.unique(graus, return_counts=True)
+        plt.loglog(valors, recompte, marker='o', linestyle='--', label=nom_model)
+
+    plt.title('Distribució de graus: LCC real vs Models')
+    plt.xlabel('Grau (k)')
+    plt.ylabel('Nombre de nodes')
+    plt.legend()
+    plt.grid(True)
+    plt.show()
+
+    '''
+    RESPOSTES A LES PREGUNTES DEL APARTAT E
+
+    1. Quins models hem provat i per què?
+       - Erdős-Rényi G(n,m): model base totalment aleatori amb els mateixos nodes i arestes,
+         per veure què passa si no hi ha hubs ni estructura.
+       - Configuration Model: manté exactament la mateixa seqüència de graus que E. coli però
+         connecta les arestes a l'atzar. Serveix per saber quines propietats venen donades
+         només pels graus i quines són pròpies de l'organització biològica.
+       - Barabási-Albert: model de xarxa scale-free per comparar la cua de hubs amb una
+         xarxa de creixement preferencial teòrica.
+
+    2. Quines propietats interessants té la TRN d'E. coli?
+       - Distribució de graus de cua llarga (molts gens regulats per 1-2 TFs i uns pocs
+         reguladors globals o hubs com crp, fnr o ihf amb centenars de connexions).
+       - Efecte small-world: camí mitjà molt curt (uns 3-4 salts) combinat amb un clustering
+         molt més alt que el de l'atzar pur.
+       - Disassortativitat negativa marcada: els hubs (TFs globals) es connecten sobretot
+         a nodes de grau baix (gens diana) i no pas entre ells, reflectint una jerarquia.
+
+    3. A quins paràmetres bàsics són atribuïbles aquestes propietats?
+       - El camí mitjà curt i la disassortativitat venen determinats gairebé del tot per
+         l'heterogeneïtat de graus (la presència dels hubs globals que fan de pont).
+       - El clustering elevat s'explica en part pels graus, però també per l'existència de
+         motius reguladors seleccionats evolutivament (com els Feed-Forward Loops, on un TF
+         regula un segon TF i tots dos regulen junts el mateix gen diana formant triangles).
+
+    4. Poden ser replicades pels models?
+       - Erdős-Rényi no replica res (dona distribució de Poisson, clustering gairebé nul i
+         assortativitat zero).
+       - Barabási-Albert replica els hubs i els camins curts, però falla amb el clustering
+         i la distribució exacta perquè força una llei de potència rígida.
+       - El Configuration Model és el que més s'hi acosta: reprodueix el camí mitjà i la
+         disassortativitat, tot i que el clustering d'E. coli segueix sent superior perquè
+         el recablejat aleatori trenca els motius funcionals (triangles) de la cèl·lula.
+    '''
+
 # ------------------- END OF MAIN ------------------------ #
