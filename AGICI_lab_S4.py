@@ -59,7 +59,7 @@ def average_distance(G : nx.Graph, iterations: int) -> float:
 
     total_dist = 0 # per sumar distancies trobades
     valid_iters = 0 # per comptar el nombre de parelles valides portem
-    max_attempts = iterations * 50 # limit per evitar quedar-se atrapat en un bucle infinit si el graf estigués totalment desconnectat.
+    max_attempts = iterations * 50 
     attempts = 0
 
     while valid_iters < iterations and attempts < max_attempts:
@@ -125,7 +125,50 @@ if __name__ == "__main__":
 
     G1=nx.read_graphml('Ecoli_TRN.graphml')
 
-    ...
+    # ---------- APARTAT A ----------
+
+    # Graf subjacent (no dirigit) de la xarxa sense operons i la seva component
+    # connexa més gran. Els self-loops no afecten les distàncies
+    G_und = G1.to_undirected()
+    G_und.remove_edges_from(list(nx.selfloop_edges(G_und)))
+    lcc = largest_CC_graph(G_und)
+
+    n = lcc.number_of_nodes()
+    n_parelles = n * (n - 1) // 2
+
+    # Valor de referència (exacte)
+    t0 = time.time()
+    dist_ref = nx.average_shortest_path_length(lcc)
+    temps_ref = time.time() - t0
+
+    print('\nAPARTAT A')
+    print('LCC -> Nodes:', n, '| Arestes:', lcc.number_of_edges(),
+          '| Parelles de nodes:', n_parelles)
+    print('Distància mitjana exacta:', round(dist_ref, 5),
+          '| Temps:', round(temps_ref, 2), 's')
+
+    # Repetim cada prova 20 vegades, perquè una sola estimació pot encertar
+    # per casualitat
+    repeticions = 20
+
+    print('Iter.   Mitjana  Error mitjà  Error màx  <0.01  <0.005  Temps (s)  Speed-up')
+    for iteracions in [10, 100, 1000, 10000, 100000]:
+        t0 = time.time()
+        errors = []
+        suma = 0
+        for _ in range(repeticions):
+            estimacio = average_distance(lcc, iteracions)
+            suma += estimacio
+            errors.append(abs(estimacio - dist_ref))
+        temps = (time.time() - t0) / repeticions
+
+        dins_01 = sum(1 for e in errors if e < 0.01)
+        dins_005 = sum(1 for e in errors if e < 0.005)
+
+        print(f"{iteracions:<7} {suma / repeticions:<8.4f} "
+              f"{sum(errors) / repeticions:<12.4f} {max(errors):<10.4f} "
+              f"{dins_01:>2}/{repeticions}  {dins_005:>2}/{repeticions}   "
+              f"{temps:<10.2f} {n_parelles / iteracions:.1f}x")
 
     print("--- %s seconds ---" % (time.time() - start_time))
     # ------------------- END OF MAIN ------------------------ #
