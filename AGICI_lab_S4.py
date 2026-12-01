@@ -2,6 +2,7 @@
 
 import networkx as nx
 import random
+import itertools
 
 
 # ------- IMPLEMENT HERE ANY AUXILIARY FUNCTIONS NEEDED ------- #
@@ -99,10 +100,19 @@ def deletion_impact(G : nx.Graph, node_list: list, \
     del_impact = {}
     # ------- IMPLEMENT HERE THE BODY OF THE FUNCTION ------- #
 
+    if nx.is_connected(G):
+        ref_distance = nx.average_shortest_path_length(G)
+    else:
+        ref_distance = nx.average_shortest_path_length(largest_CC_graph(G))
 
 
+    for group in itertools.combinations(node_list, grouping_size):
+        H = G.copy()
+        H.remove_nodes_from(group)
 
+        new_distance = average_distance(H, iterations)
 
+        del_impact[group] = new_distance - ref_distance
 
     # ----------------- END OF FUNCTION --------------------- #
     return del_impact
