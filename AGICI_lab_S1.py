@@ -198,3 +198,20 @@ if __name__ == "__main__":
     print("%s seconds" % (time.time() - start_time))
 
     # ------------------- END OF MAIN ------------------------ #
+if __name__ == "__main__":
+
+    start_time = time.time()
+
+    genome = SeqIO.read("U00096.3.gb", "genbank")
+
+    G1 = TF_RISet_parse('TF-RISet.tsv', 'TFSet.tsv', False, 0, genome)
+
+    print("Ordre (nodes):", G1.number_of_nodes())
+    print("Mida (arestes):", G1.number_of_edges())
+    print("TFs:", sum(1 for n, d in G1.nodes(data=True) if d["ntype"] == "TF"))
+    print("TGs:", sum(1 for n, d in G1.nodes(data=True) if d["ntype"] == "TG"))
+    print("Autoregulacions:", nx.number_of_selfloops(G1))
+
+    nx.write_graphml(G1, 'Ecoli_TRN.graphml')
+
+    print("%s seconds" % (time.time() - start_time))
