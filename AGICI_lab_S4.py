@@ -103,14 +103,14 @@ def deletion_impact(G : nx.Graph, node_list: list, \
     if nx.is_connected(G):
         ref_distance = nx.average_shortest_path_length(G)
     else:
-        ref_distance = nx.average_shortest_path_length(largest_CC_graph(G))
+        ref_distance = nx.average_shortest_path_length(largest_CC_graph(G)) # de la major component
 
 
     for group in itertools.combinations(node_list, grouping_size):
         H = G.copy()
-        H.remove_nodes_from(group)
+        H.remove_nodes_from(group) # elimina nodes del grup
 
-        new_distance = average_distance(H, iterations)
+        new_distance = average_distance(H, iterations) # calcula distancia
 
         del_impact[group] = new_distance - ref_distance
 
