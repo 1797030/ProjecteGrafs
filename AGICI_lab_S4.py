@@ -174,7 +174,7 @@ if __name__ == "__main__":
         '''
      #apartat b
     largest_cc = largest_CC_graph(G1.to_undirected())
-    tfs_lcc = [n for n in largest_cc.nodes() if largest_cc.nodes[n]['type'] == 'TF']
+    tfs_lcc = [n for n in largest_cc.nodes() if largest_cc.nodes[n].get('ntype') == 'TF']
 
     dist_inicial = nx.average_shortest_path_length(largest_cc)
     impactes = deletion_impact(largest_cc, tfs_lcc, grouping_size=1, iterations=2000)
