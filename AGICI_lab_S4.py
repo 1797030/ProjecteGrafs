@@ -129,6 +129,7 @@ if __name__ == "__main__":
 
     # Graf subjacent (no dirigit) de la xarxa sense operons i la seva component
     # connexa més gran. Els self-loops no afecten les distàncies
+    '''
     G_und = G1.to_undirected()
     G_und.remove_edges_from(list(nx.selfloop_edges(G_und)))
     lcc = largest_CC_graph(G_und)
@@ -169,7 +170,24 @@ if __name__ == "__main__":
               f"{sum(errors) / repeticions:<12.4f} {max(errors):<10.4f} "
               f"{dins_01:>2}/{repeticions}  {dins_005:>2}/{repeticions}   "
               f"{temps:<10.2f} {n_parelles / iteracions:.1f}x")
+        
+        '''
+     #apartat b
+    largest_cc = largest_CC_graph(G1.to_undirected())
+    tfs_lcc = [n for n in largest_cc.nodes() if largest_cc.nodes[n]['type'] == 'TF']
 
+    dist_inicial = nx.average_shortest_path_length(largest_cc)
+    impactes = deletion_impact(largest_cc, tfs_lcc, grouping_size=1, iterations=2000)
+    top10_impacte = sorted(impactes.items(), key=lambda x: x[1], reverse=True)[:10]
+
+    print(f"Distància mitjana inicial (LCC): {dist_inicial:.4f}\n")
+    print(f"{'Locus tag':<10} {'Nom':<8} {'Nova dist. mitjana':<20} {'Increment (+)'}")
+    for (locus,), diff in top10_impacte:
+        nom = largest_cc.nodes[locus].get('name', 'N/A')
+        nova_dist = dist_inicial + diff
+        print(f"{locus:<10} {nom:<8} {nova_dist:<20.4f} {diff:+.4f}")
+
+    
     print("--- %s seconds ---" % (time.time() - start_time))
     # ------------------- END OF MAIN ------------------------ #
 
