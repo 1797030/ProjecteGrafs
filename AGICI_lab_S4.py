@@ -129,7 +129,7 @@ if __name__ == "__main__":
 
     # Graf subjacent (no dirigit) de la xarxa sense operons i la seva component
     # connexa més gran. Els self-loops no afecten les distàncies
-    '''
+    
     G_und = G1.to_undirected()
     G_und.remove_edges_from(list(nx.selfloop_edges(G_und)))
     lcc = largest_CC_graph(G_und)
@@ -171,13 +171,14 @@ if __name__ == "__main__":
               f"{dins_01:>2}/{repeticions}  {dins_005:>2}/{repeticions}   "
               f"{temps:<10.2f} {n_parelles / iteracions:.1f}x")
         
-        '''
-     #apartat b
+
+    print("APARTAT B")
     largest_cc = largest_CC_graph(G1.to_undirected())
     tfs_lcc = [n for n in largest_cc.nodes() if largest_cc.nodes[n].get('ntype') == 'TF']
 
     dist_inicial = nx.average_shortest_path_length(largest_cc)
     impactes = deletion_impact(largest_cc, tfs_lcc, grouping_size=1, iterations=2000)
+    
     top10_impacte = sorted(impactes.items(), key=lambda x: x[1], reverse=True)[:10]
 
     print(f"Distància mitjana inicial (LCC): {dist_inicial:.4f}\n")
@@ -186,6 +187,30 @@ if __name__ == "__main__":
         nom = largest_cc.nodes[locus].get('name', 'N/A')
         nova_dist = dist_inicial + diff
         print(f"{locus:<10} {nom:<8} {nova_dist:<20.4f} {diff:+.4f}")
+    
+    print("APARTAT C")
+    # Ordenem les TF pel seu impacte individual i triem les 30 primeres.
+    top30_tfs = [
+        group[0] for group, _ in
+        sorted(impactes.items(), key=lambda item: item[1], reverse=True)[:30]
+    ]
+
+    # Provem totes les parelles amb la funció ja definida més amunt.
+    impactes_parelles = deletion_impact(
+        largest_cc, top30_tfs, grouping_size=2, iterations=2000
+    )
+    top5_parelles = sorted(
+        impactes_parelles.items(), key=lambda item: item[1], reverse=True
+    )[:5]
+
+    print('\nTop 5 de parelles de TF')
+    print(f"{'TF 1':<18} {'TF 2':<18} {'Nova distància':<17} {'Increment'}")
+    for (tf1, tf2), diff in top5_parelles:
+        name1 = largest_cc.nodes[tf1].get('name', 'N/A')
+        name2 = largest_cc.nodes[tf2].get('name', 'N/A')
+        print(f"{name1 + ' (' + tf1 + ')':<18} "
+              f"{name2 + ' (' + tf2 + ')':<18} "
+              f"{dist_inicial + diff:<17.4f} {diff:+.4f}")
 
     
     print("--- %s seconds ---" % (time.time() - start_time))
