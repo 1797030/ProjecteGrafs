@@ -60,6 +60,105 @@ def find_bf(G: nx.DiGraph) -> List[Tuple[str, str, str, str]]:
     print(len(motifs))
     return motifs
 
+
+def find_ffl_edges(G: nx.DiGraph) -> List[Tuple[str, str, str]]:
+    """
+    Detect feed-forward loops (X -> Y, X -> Z, Y -> Z) without using
+    G.successors: the adjacency sets are built from the edge list.
+
+    Parameters
+    ----------
+    - param: G : Networkx digraph
+        Graph to analyze
+    - return: list
+        List of FFL motifs, each represented as a tuple (X, Y, Z).
+    """
+    motifs = []
+    # Conjunt de fills de cada node, sense self-loops: així x, y i z ja
+    # surten sempre diferents i no cal comprovar-ho dins del bucle
+    succ = {}
+    for u, v in G.edges():
+        if u != v:
+            if u in succ:
+                succ[u].add(v)
+            else:
+                succ[u] = {v}
+
+    for x, sx in succ.items():
+        for y in sx:
+            sy = succ.get(y)
+            if sy:
+                for z in sx & sy:  # z és fill de x i de y
+                    motifs.append((x, y, z))
+
+    print(len(motifs))
+    return motifs
+
+
+def find_bf_edges(G: nx.DiGraph) -> List[Tuple[str, str, str, str]]:
+    """
+    Detect bi-fans (X and Y both regulate Z and W) without using
+    G.predecessors: the regulators of each node are built from the edge list.
+
+    Parameters
+    ----------
+    - param: G : Networkx digraph
+        Graph to analyze
+    - return: list
+        List of BF motifs, each represented as a tuple (X, Y, Z, W).
+    """
+    motifs = []
+    rank = {node: i for i, node in enumerate(G)}
+
+    # Reguladors de cada node i grau de sortida, sense self-loops
+    pred = {}
+    out_deg = {}
+    for u, v in G.edges():
+        if u != v:
+            if v in pred:
+                pred[v].append(u)
+            else:
+                pred[v] = [u]
+            out_deg[u] = out_deg.get(u, 0) + 1
+
+    # Per a cada parella de reguladors (x, y), la llista d'objectius comuns.
+    # Un regulador amb menys de 2 fills no pot formar cap bi-fan
+    shared_targets = {}
+    for z, regs in pred.items():
+        regs = [x for x in regs if out_deg[x] >= 2]
+        if len(regs) < 2:
+            continue
+        regs.sort(key=rank.__getitem__)  # (x, y) i (y, x) són la mateixa parella
+        for i, x in enumerate(regs):
+            for y in regs[i + 1:]:
+                key = (x, y)
+                if key in shared_targets:
+                    shared_targets[key].append(z)
+                else:
+                    shared_targets[key] = [z]
+
+    for (x, y), targets in shared_targets.items():
+        for j, z in enumerate(targets):
+            for w in targets[j + 1:]:
+                motifs.append((x, y, z, w))
+
+    print(len(motifs))
+    return motifs
+
+
+# ------------------- TRIA DE VERSIÓ ------------------- #
+# "edges":    versions sense successors/predecessors (find_ffl_edges, find_bf_edges), més ràpides
+# "original": versions amb successors/predecessors (find_ffl, find_bf)
+VERSIO = "edges"
+
+if VERSIO == "edges":
+    find_ffl_triada, find_bf_triada = find_ffl_edges, find_bf_edges
+elif VERSIO == "original":
+    find_ffl_triada, find_bf_triada = find_ffl, find_bf
+else:
+    raise ValueError(f"VERSIO ha de ser 'edges' o 'original', no {VERSIO!r}")
+
+
 if __name__ == "__main__":
 
     # Load GraphML content a networkx graph
@@ -70,11 +169,11 @@ if __name__ == "__main__":
         # Print number of motifs
         print("FFL")
         inici = time.time()
-        motifs_ffl = find_ffl(G)
+        motifs_ffl = find_ffl_triada(G)
         print(time.time()-inici)
         print("BF")
         inici = time.time()
-        motifs_bf = find_bf(G)
+        motifs_bf = find_bf_triada(G)
         print(time.time()-inici)
         print("\n")
 
