@@ -63,13 +63,17 @@ def find_bf(G: nx.DiGraph) -> List[Tuple[str, str, str, str]]:
 if __name__ == "__main__":
 
     # Load GraphML content a networkx graph
-    graphml_file_name = ['toy_1.graphml',"toy_2.graphml","toy_3.graphml", "Ecoli_TRN.graphml", "Ecoli_operon_TRN.graphml"]
+    graphml_file_name = ['toy_1.graphml',"toy_2.graphml","toy_3.graphml", "toy_4.graphml", "Ecoli_TRN.graphml", "Ecoli_operon_TRN.graphml"]
     for graf in graphml_file_name:
         G = nx.read_graphml(graf)
-
+        print(graf)
         # Print number of motifs
+        print("FFL")
         inici = time.time()
         motifs_ffl = find_ffl(G)
+        print(time.time()-inici)
+        print("BF")
+        inici = time.time()
         motifs_bf = find_bf(G)
         print(time.time()-inici)
         print("\n")
