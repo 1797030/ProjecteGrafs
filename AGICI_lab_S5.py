@@ -146,17 +146,102 @@ def find_bf_edges(G: nx.DiGraph) -> List[Tuple[str, str, str, str]]:
     return motifs
 
 
-# ------------------- TRIA DE VERSIÓ ------------------- #
-# "edges":    versions sense successors/predecessors (find_ffl_edges, find_bf_edges), més ràpides
-# "original": versions amb successors/predecessors (find_ffl, find_bf)
-VERSIO = "edges"
+def matriu_adjacencia(G: nx.DiGraph) -> Tuple[List[str], np.ndarray]:
+    """
+    Build the boolean adjacency matrix of G: A[i, j] is True if there is
+    an edge from nodes[i] to nodes[j]. Self-loops are removed (diagonal
+    set to False) so that the nodes of a motif are always different.
 
-if VERSIO == "edges":
+    Parameters
+    ----------
+    - param: G : Networkx digraph
+        Graph to analyze
+    - return: tuple
+        (nodes, A): list of nodes in G order and the adjacency matrix.
+    """
+    nodes = list(G)
+    A = nx.to_numpy_array(G, nodelist=nodes) != 0
+    np.fill_diagonal(A, False)
+    return nodes, A
+
+
+def find_ffl_matriu(G: nx.DiGraph) -> List[Tuple[str, str, str]]:
+    """
+    Detect feed-forward loops (X -> Y, X -> Z, Y -> Z) using the adjacency
+    matrix, without G.successors, G.predecessors or G.edges.
+
+    Parameters
+    ----------
+    - param: G : Networkx digraph
+        Graph to analyze
+    - return: list
+        List of FFL motifs, each represented as a tuple (X, Y, Z).
+    """
+    nodes, A = matriu_adjacencia(G)
+    motifs = []
+
+    # Només els nodes amb algun fill (fila no buida) poden fer de X
+    for x in np.flatnonzero(A.any(axis=1)):
+        ys = np.flatnonzero(A[x])  # fills de x: candidats a Y
+        # M[i, z] és True si ys[i] -> z i també x -> z
+        M = A[ys] & A[x]
+        files, zs = np.nonzero(M)
+        for y, z in zip(ys[files], zs):
+            motifs.append((nodes[x], nodes[y], nodes[z]))
+
+    print(len(motifs))
+    return motifs
+
+
+def find_bf_matriu(G: nx.DiGraph) -> List[Tuple[str, str, str, str]]:
+    """
+    Detect bi-fans (X and Y both regulate Z and W) using the adjacency
+    matrix, without G.successors, G.predecessors or G.edges.
+
+    Parameters
+    ----------
+    - param: G : Networkx digraph
+        Graph to analyze
+    - return: list
+        List of BF motifs, each represented as a tuple (X, Y, Z, W).
+    """
+    nodes, A = matriu_adjacencia(G)
+    motifs = []
+
+    # Un regulador amb menys de 2 fills no pot formar cap bi-fan
+    reg = np.flatnonzero(A.sum(axis=1) >= 2)
+    R = A[reg].astype(np.float32)
+
+    # C[i, j] = nombre d'objectius comuns de reg[i] i reg[j]
+    C = R @ R.T
+    # Parelles i < j (així (x, y) i (y, x) no es repeteixen) amb >= 2 objectius comuns
+    parells_i, parells_j = np.nonzero(np.triu(C >= 2, k=1))
+
+    for i, j in zip(parells_i, parells_j):
+        x, y = nodes[reg[i]], nodes[reg[j]]
+        objectius = [nodes[k] for k in np.flatnonzero(A[reg[i]] & A[reg[j]])]
+        for a, z in enumerate(objectius):
+            for w in objectius[a + 1:]:
+                motifs.append((x, y, z, w))
+
+    print(len(motifs))
+    return motifs
+
+
+# ------------------- TRIA DE VERSIÓ ------------------- #
+# "matriu":   versions amb matriu d'adjacència, sense successors/predecessors ni edges (find_ffl_matriu, find_bf_matriu)
+# "edges":    versions sense successors/predecessors (find_ffl_edges, find_bf_edges)
+# "original": versions amb successors/predecessors (find_ffl, find_bf)
+VERSIO = "matriu"
+
+if VERSIO == "matriu":
+    find_ffl_triada, find_bf_triada = find_ffl_matriu, find_bf_matriu
+elif VERSIO == "edges":
     find_ffl_triada, find_bf_triada = find_ffl_edges, find_bf_edges
 elif VERSIO == "original":
     find_ffl_triada, find_bf_triada = find_ffl, find_bf
 else:
-    raise ValueError(f"VERSIO ha de ser 'edges' o 'original', no {VERSIO!r}")
+    raise ValueError(f"VERSIO ha de ser 'matriu', 'edges' o 'original', no {VERSIO!r}")
 
 
 if __name__ == "__main__":
